@@ -1,0 +1,982 @@
+<meta charset="utf-8">
+<title>OTM LP Method</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --ink:#0B1220;
+    --ink-2:#0E1626;
+    --panel:#131B2E;
+    --panel-2:#17203590;
+    --border:rgba(148,163,184,0.14);
+    --border-strong:rgba(47,111,237,0.35);
+    --electric:#2F6FED;
+    --electric-soft:rgba(47,111,237,0.14);
+    --electric-glow:rgba(47,111,237,0.45);
+    --conversion:#FF7A1A;
+    --conversion-soft:rgba(255,122,26,0.16);
+    --conversion-glow:rgba(255,122,26,0.5);
+    --signal:#B6F400;
+    --signal-soft:rgba(182,244,0,0.12);
+    --ice:#F5F7FA;
+    --mist:#94A3B8;
+    --mist-dim:#64748B;
+
+    --font-display:'Space Grotesk', 'Sora', sans-serif;
+    --font-body:'Inter', 'IBM Plex Sans', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+
+    color-scheme: dark;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *,*::before,*::after{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+  }
+
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--ice);
+    font-family:var(--font-body);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  img,svg{ max-width:100%; display:block; }
+
+  h1,h2,h3,h4{
+    font-family:var(--font-display);
+    color:var(--ice);
+    line-height:1.15;
+    margin:0;
+    text-wrap:balance;
+    font-weight:600;
+  }
+
+  p{ margin:0; }
+  a{ color:inherit; }
+
+  .container{
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    padding-left:24px;
+    padding-right:24px;
+  }
+  @media (max-width:640px){
+    .container{ padding-left:18px; padding-right:18px; }
+  }
+
+  section{ position:relative; }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--electric);
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px;height:6px;border-radius:50%;
+    background:var(--electric);
+    box-shadow:0 0 0 3px var(--electric-soft);
+  }
+  .eyebrow.on-conversion{ color:var(--conversion); }
+  .eyebrow.on-conversion::before{ background:var(--conversion); box-shadow:0 0 0 3px var(--conversion-soft); }
+
+  .section-head{
+    max-width:680px;
+    margin:0 0 44px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .section-head h2{ font-size:clamp(1.7rem, 1.15rem + 2.4vw, 2.6rem); }
+  .section-head .lede{ color:var(--mist); font-size:1.05rem; max-width:60ch; }
+
+  .section-pad{ padding:88px 0; }
+  @media (max-width:720px){ .section-pad{ padding:64px 0; } }
+
+  .band{ background:var(--ink-2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+
+  /* ============ BUTTONS ============ */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    font-family:var(--font-body);
+    font-weight:700;
+    font-size:1rem;
+    padding:16px 30px;
+    border-radius:10px;
+    text-decoration:none;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    white-space:nowrap;
+  }
+  .btn:focus-visible{ outline:2px solid var(--ice); outline-offset:3px; }
+  .btn-primary{
+    background:var(--electric);
+    color:var(--ice);
+    box-shadow:0 8px 24px -6px var(--electric-glow);
+  }
+  .btn-primary:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+  .btn-primary .arrow{ transition:transform .15s ease; }
+  .btn-primary:hover .arrow{ transform:translateX(3px); }
+  .btn-ghost{
+    background:transparent;
+    border-color:var(--border);
+    color:var(--ice);
+  }
+  .btn-ghost:hover{ border-color:var(--border-strong); background:var(--electric-soft); }
+  .btn-block{ width:100%; }
+
+  .btn-sub{
+    display:block;
+    margin-top:12px;
+    font-size:0.82rem;
+    color:var(--mist-dim);
+    text-align:center;
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(11,18,32,0.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 0;
+    gap:14px;
+  }
+  .brandmark{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--font-mono); font-weight:600; letter-spacing:0.04em;
+    font-size:0.92rem; color:var(--ice);
+  }
+  .brandmark .dot{ width:9px;height:9px;border-radius:2px; background:linear-gradient(135deg,var(--electric),var(--conversion)); }
+  .topbar .btn{ padding:10px 18px; font-size:0.88rem; }
+  .topbar-right{ display:flex; align-items:center; gap:12px; }
+  .lang-toggle{ display:flex; gap:4px; font-family:var(--font-mono); font-size:0.72rem; }
+  .lang-pill{
+    padding:6px 11px; border-radius:6px; border:1px solid var(--border);
+    color:var(--mist); text-decoration:none; letter-spacing:0.04em;
+  }
+  .lang-pill.is-active{ background:var(--electric-soft); border-color:var(--border-strong); color:var(--electric); font-weight:600; }
+  a.lang-pill:hover{ border-color:var(--border-strong); color:var(--ice); }
+
+  /* ============ FUNNEL GRAPHIC ============ */
+  .funnel-wrap{
+    position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  }
+  .funnel-wrap svg{ width:100%; height:100%; }
+
+  /* ============ HERO ============ */
+  .hero{
+    position:relative;
+    padding:96px 0 84px;
+    overflow:hidden;
+  }
+  .hero-inner{
+    position:relative; z-index:2;
+    display:flex; flex-direction:column; align-items:center;
+    text-align:center;
+    gap:26px;
+    max-width:880px;
+    margin:0 auto;
+  }
+  .hero h1{
+    font-size:clamp(2.1rem, 1.2rem + 4vw, 3.7rem);
+    letter-spacing:-0.01em;
+  }
+  .hero h1 .hl{
+    background:linear-gradient(90deg, var(--electric), #6C9CFF);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero .sub{ font-size:clamp(1.02rem,0.9rem+0.5vw,1.2rem); color:var(--mist); max-width:56ch; }
+  .hero-meta{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+    font-family:var(--font-mono); font-size:0.76rem; color:var(--mist);
+  }
+  .pill{
+    border:1px solid var(--border); border-radius:999px;
+    padding:6px 14px; letter-spacing:0.02em;
+  }
+  .hero-cta{ display:flex; flex-direction:column; align-items:center; margin-top:6px; }
+
+  /* ============ PAIN / CONTRAST ============ */
+  .dor{
+    display:grid; grid-template-columns:1.1fr 0.9fr; gap:56px; align-items:start;
+  }
+  @media (max-width:860px){ .dor{ grid-template-columns:1fr; gap:36px; } }
+  .dor-copy p{ color:var(--mist); font-size:1.05rem; margin-bottom:18px; }
+  .dor-copy p:last-child{ margin-bottom:0; }
+  .dor-copy strong{ color:var(--ice); }
+  blockquote.callout{
+    margin:0; padding:26px 28px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-left:3px solid var(--electric);
+    border-radius:12px;
+    font-family:var(--font-display);
+    font-size:1.28rem;
+    font-weight:500;
+    color:var(--ice);
+    line-height:1.4;
+  }
+  blockquote.callout cite{ display:block; margin-top:14px; font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.08em; color:var(--mist); font-style:normal; text-transform:uppercase; }
+
+  .dor-side{
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .fail-row{
+    display:flex; gap:12px; align-items:flex-start;
+    padding:16px 18px; background:var(--panel); border:1px solid var(--border); border-radius:10px;
+  }
+  .fail-row .x{
+    flex:none; width:22px; height:22px; border-radius:50%;
+    background:rgba(255,122,26,0.12); color:var(--conversion);
+    display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:0.75rem; font-weight:700;
+  }
+  .fail-row p{ color:var(--mist); font-size:0.94rem; }
+
+  /* ============ METHOD ============ */
+  .method-layout{ display:flex; flex-direction:column; gap:64px; align-items:center; }
+  .ring-wrap{
+    position:relative;
+    width:min(560px, 92vw);
+    aspect-ratio:1/1;
+    margin:0 auto;
+  }
+  .ring-track{
+    position:absolute; inset:8%;
+    border-radius:50%;
+    border:1px dashed var(--border);
+  }
+  .ring-center{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:34%; aspect-ratio:1/1; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--electric-soft), var(--panel) 70%);
+    border:1px solid var(--border-strong);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:4px; padding:10px;
+  }
+  .ring-center .k{ font-family:var(--font-mono); font-size:0.62rem; letter-spacing:0.1em; color:var(--electric); text-transform:uppercase; }
+  .ring-center strong{ font-family:var(--font-display); font-size:0.95rem; color:var(--ice); }
+  .ring-node{
+    position:absolute; top:50%; left:50%;
+    width:118px; margin-left:-59px; margin-top:-38px;
+    display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;
+  }
+  .ring-node .num{
+    width:38px; height:38px; border-radius:50%;
+    background:var(--panel); border:1px solid var(--border-strong);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-weight:600; font-size:0.82rem; color:var(--electric);
+  }
+  .ring-node.is-last .num{ border-color:var(--conversion); color:var(--conversion); }
+  .ring-node .codename{ font-size:0.78rem; font-weight:600; color:var(--ice); }
+  .ring-node .stepname{ font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.06em; color:var(--mist); text-transform:uppercase; }
+
+  @media (max-width:560px){
+    .ring-wrap{ width:100%; max-width:340px; }
+    .ring-node{ width:88px; margin-left:-44px; margin-top:-30px; }
+    .ring-node .num{ width:30px;height:30px;font-size:0.7rem; }
+    .ring-node .codename{ font-size:0.68rem; }
+    .ring-node .stepname{ display:none; }
+    .ring-center strong{ font-size:0.78rem; }
+  }
+
+  .method-list{
+    width:100%;
+    display:grid; grid-template-columns:repeat(2,1fr); gap:14px;
+  }
+  @media (max-width:720px){ .method-list{ grid-template-columns:1fr; } }
+  .method-item{
+    display:flex; gap:14px; padding:16px 18px;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+  }
+  .method-item .n{ font-family:var(--font-mono); color:var(--electric); font-weight:600; font-size:0.85rem; flex:none; padding-top:2px; }
+  .method-item h4{ font-size:0.98rem; margin-bottom:4px; }
+  .method-item p{ color:var(--mist); font-size:0.88rem; }
+
+  .pillars{
+    margin-top:8px;
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+  }
+  .pillar-chip{
+    font-family:var(--font-mono); font-size:0.74rem; color:var(--mist);
+    border:1px solid var(--border); border-radius:999px; padding:8px 14px;
+  }
+  .pillar-chip b{ color:var(--signal); font-weight:600; }
+
+  /* ============ BENEFITS ============ */
+  .benefit-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+  }
+  @media (max-width:900px){ .benefit-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .benefit-grid{ grid-template-columns:1fr; } }
+  .benefit{
+    display:flex; gap:12px; padding:18px;
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  }
+  .benefit .check{
+    flex:none; width:22px;height:22px; border-radius:6px;
+    background:var(--signal-soft); color:var(--signal);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .benefit p{ font-size:0.93rem; color:var(--ice); }
+
+  /* ============ WHAT'S INCLUDED ============ */
+  .blocks-grid{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:16px;
+  }
+  @media (max-width:780px){ .blocks-grid{ grid-template-columns:1fr; } }
+  .block-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px 22px;
+  }
+  .block-card .top{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .block-card .tag{ font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.08em; color:var(--electric); background:var(--electric-soft); padding:4px 9px; border-radius:5px; text-transform:uppercase; }
+  .block-card h4{ font-size:1.02rem; }
+  .block-card ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .block-card li{ font-size:0.86rem; color:var(--mist); padding-left:14px; position:relative; }
+  .block-card li::before{ content:"—"; position:absolute; left:0; color:var(--mist-dim); }
+
+  .bonus-strip{ margin-top:36px; }
+  .bonus-strip h3{ font-size:1.1rem; margin-bottom:16px; text-align:center; }
+  .bonus-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px;
+  }
+  @media (max-width:860px){ .bonus-grid{ grid-template-columns:repeat(2,1fr); } }
+  .bonus-card{
+    text-align:center; padding:20px 14px;
+    background:linear-gradient(180deg, var(--panel), var(--ink-2));
+    border:1px solid var(--border); border-radius:12px;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .bonus-card .icon{ color:var(--conversion); }
+  .bonus-card .num{ font-family:var(--font-mono); font-size:0.68rem; color:var(--mist-dim); letter-spacing:0.06em; }
+  .bonus-card p{ font-size:0.85rem; color:var(--ice); }
+
+  /* ============ WHO IT'S FOR ============ */
+  .who-grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:780px){ .who-grid{ grid-template-columns:1fr; } }
+  .who-card{ border-radius:14px; padding:26px 26px 28px; border:1px solid var(--border); }
+  .who-card.yes{ background:radial-gradient(circle at 0% 0%, rgba(47,111,237,0.10), var(--panel) 60%); border-color:var(--border-strong); }
+  .who-card.no{ background:var(--panel); }
+  .who-card h3{ font-size:1.05rem; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .who-card ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .who-card li{ display:flex; gap:10px; font-size:0.92rem; color:var(--mist); }
+  .who-card.yes li::before{ content:"✓"; color:var(--signal); font-weight:700; flex:none; }
+  .who-card.no li::before{ content:"×"; color:var(--mist-dim); font-weight:700; flex:none; }
+
+  /* ============ ACCORDIONS (objections + FAQ) ============ */
+  .acc-list{ display:flex; flex-direction:column; gap:10px; }
+  details.acc{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    overflow:hidden;
+  }
+  details.acc[open]{ border-color:var(--border-strong); }
+  details.acc summary{
+    list-style:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:18px 20px;
+    font-family:var(--font-body); font-weight:600; font-size:0.96rem; color:var(--ice);
+  }
+  details.acc summary::-webkit-details-marker{ display:none; }
+  details.acc summary .plus{
+    flex:none; width:24px; height:24px; border-radius:50%;
+    border:1px solid var(--border-strong); color:var(--electric);
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  details.acc summary .plus::before,
+  details.acc summary .plus::after{
+    content:""; position:absolute; background:currentColor;
+  }
+  details.acc summary .plus::before{ width:9px; height:1.4px; }
+  details.acc summary .plus::after{ width:1.4px; height:9px; transition:transform .18s ease; }
+  details.acc[open] summary .plus::after{ transform:scaleY(0); }
+  .acc-body{ padding:0 20px 20px; color:var(--mist); font-size:0.92rem; }
+  .acc-body strong{ color:var(--ice); }
+
+  /* ============ PROOF / METHODOLOGY ============ */
+  .proof-tools{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:40px; }
+  @media (max-width:860px){ .proof-tools{ grid-template-columns:1fr; } }
+  .tool-card{ padding:22px; background:var(--panel); border:1px solid var(--border); border-radius:12px; }
+  .tool-card .tk{ font-family:var(--font-mono); font-size:0.66rem; color:var(--electric); letter-spacing:0.08em; text-transform:uppercase; }
+  .tool-card h4{ font-size:1.02rem; margin:8px 0 8px; }
+  .tool-card p{ color:var(--mist); font-size:0.88rem; }
+
+  .struct-table{ width:100%; border-collapse:collapse; font-size:0.86rem; }
+  .struct-table th{ text-align:left; font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--mist); padding:10px 12px; border-bottom:1px solid var(--border); }
+  .struct-table td{ padding:11px 12px; border-bottom:1px solid var(--border); color:var(--mist); vertical-align:top; }
+  .struct-table td.n{ font-family:var(--font-mono); color:var(--electric); width:32px; }
+  .struct-table td.name{ color:var(--ice); font-weight:600; width:150px; }
+  .table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:12px; }
+  .table-scroll .struct-table{ min-width:560px; }
+  .table-scroll th:first-child, .table-scroll td:first-child{ padding-left:18px; }
+  .table-scroll th:last-child, .table-scroll td:last-child{ padding-right:18px; }
+
+  .score-bar{ display:flex; border-radius:8px; overflow:hidden; height:10px; margin:18px 0 10px; }
+  .score-seg{ flex:1; }
+  .score-legend{ display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.62rem; color:var(--mist-dim); }
+
+  /* ============ LADDER ============ */
+  .ladder{ display:flex; flex-direction:column; gap:0; max-width:760px; margin:0 auto; }
+  .rung{
+    display:grid; grid-template-columns:52px 1fr; gap:18px;
+    padding:22px 0; position:relative;
+  }
+  .rung:not(:last-child)::after{
+    content:""; position:absolute; left:25px; top:56px; bottom:-6px; width:1px;
+    background:var(--border);
+  }
+  .rung .idx{
+    width:52px; height:52px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-weight:600;
+    background:var(--panel); border:1px solid var(--border-strong); color:var(--electric);
+    z-index:1;
+  }
+  .rung.current .idx{ background:var(--conversion); color:#1A0A00; border-color:var(--conversion); }
+  .rung h4{ font-size:1rem; margin-bottom:4px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .rung .tagme{ font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.06em; color:var(--conversion); background:var(--conversion-soft); padding:3px 9px; border-radius:5px; text-transform:uppercase; }
+  .rung p{ color:var(--mist); font-size:0.9rem; }
+
+  /* ============ FINAL OFFER ============ */
+  .final{
+    position:relative; overflow:hidden;
+    border-radius:20px;
+    border:1px solid var(--border-strong);
+    padding:64px 40px;
+    background:var(--panel);
+    text-align:center;
+  }
+  @media (max-width:640px){ .final{ padding:44px 22px; } }
+  .final-inner{ position:relative; z-index:2; max-width:680px; margin:0 auto; display:flex; flex-direction:column; gap:22px; align-items:center; }
+  .final h2{ font-size:clamp(1.7rem,1.2rem+2vw,2.5rem); }
+  .final .quote{ font-family:var(--font-display); font-size:1.15rem; color:var(--ice); }
+  .final .quote em{ font-style:normal; color:var(--electric); }
+  .recap{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; }
+  .disclaimer{
+    margin-top:6px; padding:18px 20px; border-radius:10px;
+    background:rgba(148,163,184,0.06); border:1px solid var(--border);
+    color:var(--mist); font-size:0.84rem; text-align:left; max-width:620px;
+  }
+
+  /* ============ FOOTER ============ */
+  footer{ padding:40px 0 60px; }
+  .footer-inner{
+    display:flex; justify-content:space-between; align-items:center; gap:20px;
+    padding-top:28px; border-top:1px solid var(--border);
+    font-size:0.82rem; color:var(--mist-dim);
+  }
+  @media (max-width:600px){ .footer-inner{ flex-direction:column; text-align:center; } }
+
+  .sr-only{ position:absolute; width:1px;height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+
+<!-- ============ TOP BAR ============ -->
+<div class="topbar">
+  <div class="container topbar-inner">
+    <div class="brandmark"><span class="dot"></span> OTM DIGITAL · OTM LP METHOD</div>
+    <div class="topbar-right">
+      <div class="lang-toggle">
+        <a class="lang-pill" href="index.html">PT</a>
+        <span class="lang-pill is-active">EN</span>
+      </div>
+      <a class="btn btn-primary" href="https://pay.kiwify.com.br/mH0TopN" target="_blank" rel="noopener">Buy now</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="funnel-wrap" aria-hidden="true">
+    <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMin slice">
+      <defs>
+        <linearGradient id="funnelGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2F6FED" stop-opacity="0.55"/>
+          <stop offset="55%" stop-color="#2F6FED" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#FF7A1A" stop-opacity="0.65"/>
+        </linearGradient>
+        <radialGradient id="glowTop" cx="50%" cy="0%" r="70%">
+          <stop offset="0%" stop-color="#2F6FED" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#2F6FED" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glowBottom" cx="50%" cy="100%" r="45%">
+          <stop offset="0%" stop-color="#FF7A1A" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#FF7A1A" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect x="0" y="0" width="1200" height="760" fill="url(#glowTop)"/>
+      <polygon points="120,0 1080,0 660,690 540,690" fill="url(#funnelGrad)"/>
+      <rect x="0" y="0" width="1200" height="760" fill="url(#glowBottom)"/>
+    </svg>
+  </div>
+  <div class="container hero-inner">
+    <span class="eyebrow">OTM DIGITAL — OTM LP METHOD</span>
+    <h1>Stop building <span class="hl">beautiful landing pages</span> that convert no one.</h1>
+    <p class="sub">A complete system of 30 chapters and 7 bonuses to help you plan, write, structure, build, and optimize professional landing pages — from zero to publication.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://pay.kiwify.com.br/mH0TopN" target="_blank" rel="noopener">Buy now <span class="arrow">→</span></a>
+      <span class="btn-sub">Digital eBook · instant access</span>
+    </div>
+    <div class="hero-meta">
+      <span class="pill">30 chapters · 7 blocks</span>
+      <span class="pill">100+ pages</span>
+      <span class="pill">7 practical bonuses</span>
+      <span class="pill">PT &amp; EN</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAIN / CONTRAST ============ -->
+<section class="section-pad">
+  <div class="container">
+    <div class="dor">
+      <div class="dor-copy">
+        <span class="eyebrow" style="margin-bottom:16px;">The real problem</span>
+        <p style="margin-top:16px;">You've lived this scene before: you spent hours — or paid someone to spend hours — making a page <strong>"beautiful."</strong> Colors aligned, elegant fonts, premium stock images. You published it. You promoted it. And then almost nothing happened.</p>
+        <p>Few leads. Few sales. Few bookings. The page was gorgeous. <strong>It just didn't convert.</strong></p>
+        <p>That's the most common — and most expensive — mistake in digital marketing: confusing aesthetics with strategy. A landing page can be visually flawless and still completely fail at the one job it has: <strong>leading someone to a decision.</strong></p>
+        <p>Most of the content out there teaches you to <em>assemble</em> a page — which builder to click, which block to drag — without ever teaching you to <em>think through</em> the page before building it. The OTM LP Method exists to fill exactly that gap.</p>
+      </div>
+      <div class="dor-side">
+        <blockquote class="callout">
+          "A beautiful landing page grabs attention. A strategic landing page drives action."
+          <cite>— OTM LP Method</cite>
+        </blockquote>
+        <div class="fail-row"><span class="x">✕</span><p>Design approved internally, real conversion close to zero.</p></div>
+        <div class="fail-row"><span class="x">✕</span><p>Blocks copied from another page, with no strategic function of their own.</p></div>
+        <div class="fail-row"><span class="x">✕</span><p>Paid traffic generating clicks that never become a lead or a sale.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section class="section-pad band" id="method">
+  <div class="container">
+    <div class="section-head" style="margin-left:auto;margin-right:auto;text-align:center;align-items:center;">
+      <span class="eyebrow" style="justify-content:center;">The proprietary framework</span>
+      <h2>A cyclical 8-stage method</h2>
+      <p class="lede" style="margin:0 auto;">No landing page is ever "finished" — it's simply at its current version. Stage 08 (Evolution) always feeds back into stage 01 (Strategy).</p>
+    </div>
+
+    <div class="method-layout">
+      <div class="ring-wrap">
+        <div class="ring-track"></div>
+        <div class="ring-center">
+          <span class="k">The Cycle</span>
+          <strong>08 → 01</strong>
+          <span class="k" style="color:var(--mist);">feeds back into</span>
+        </div>
+
+        <div class="ring-node" style="transform:translate(0px,-192px);">
+          <div class="num">01</div><div class="codename">The Compass</div><div class="stepname">Strategy</div>
+        </div>
+        <div class="ring-node" style="transform:translate(136px,-136px);">
+          <div class="num">02</div><div class="codename">The Fuel</div><div class="stepname">Offer</div>
+        </div>
+        <div class="ring-node" style="transform:translate(192px,0px);">
+          <div class="num">03</div><div class="codename">The Message</div><div class="stepname">Copy</div>
+        </div>
+        <div class="ring-node" style="transform:translate(136px,136px);">
+          <div class="num">04</div><div class="codename">The Architecture</div><div class="stepname">Structure</div>
+        </div>
+        <div class="ring-node" style="transform:translate(0px,192px);">
+          <div class="num">05</div><div class="codename">The Experience</div><div class="stepname">Design</div>
+        </div>
+        <div class="ring-node" style="transform:translate(-136px,136px);">
+          <div class="num">06</div><div class="codename">The Bridge</div><div class="stepname">Conversion</div>
+        </div>
+        <div class="ring-node" style="transform:translate(-192px,0px);">
+          <div class="num">07</div><div class="codename">The Build</div><div class="stepname">Implementation</div>
+        </div>
+        <div class="ring-node is-last" style="transform:translate(-136px,-136px);">
+          <div class="num">08</div><div class="codename">The Cycle</div><div class="stepname">Evolution</div>
+        </div>
+      </div>
+
+      <div class="method-list">
+        <div class="method-item"><span class="n">01</span><div><h4>Strategy — The Compass</h4><p>Who is this page for, why, and with what objective?</p></div></div>
+        <div class="method-item"><span class="n">02</span><div><h4>Offer — The Fuel</h4><p>What are we really offering — and is it good enough?</p></div></div>
+        <div class="method-item"><span class="n">03</span><div><h4>Copy — The Message</h4><p>What needs to be said, in what order, to drive a decision?</p></div></div>
+        <div class="method-item"><span class="n">04</span><div><h4>Structure — The Architecture</h4><p>In what order do the blocks need to appear?</p></div></div>
+        <div class="method-item"><span class="n">05</span><div><h4>Design — The Experience</h4><p>How does the structure become a visual experience that guides the eye?</p></div></div>
+        <div class="method-item"><span class="n">06</span><div><h4>Conversion — The Bridge</h4><p>What is still stopping the person from acting — and how do we remove it?</p></div></div>
+        <div class="method-item"><span class="n">07</span><div><h4>Implementation — The Build</h4><p>How do we turn all of this into a published page?</p></div></div>
+        <div class="method-item"><span class="n">08</span><div><h4>Evolution — The Cycle</h4><p>What does the data show — and what do we do about it?</p></div></div>
+      </div>
+
+      <div class="pillars">
+        <span class="pillar-chip"><b>01</b> Strategy before aesthetics</span>
+        <span class="pillar-chip"><b>02</b> Clarity beats creativity</span>
+        <span class="pillar-chip"><b>03</b> Proof replaces promise</span>
+        <span class="pillar-chip"><b>04</b> Data guides, opinion suggests</span>
+        <span class="pillar-chip"><b>05</b> Mobile is the standard</span>
+        <span class="pillar-chip"><b>06</b> Testing is part of the process</span>
+        <span class="pillar-chip"><b>07</b> Ethics before conversion</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHAT YOU'LL LEARN ============ -->
+<section class="section-pad">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">What you'll learn</span>
+      <h2>15 skills that change how you think about a page</h2>
+      <p class="lede">From objective to continuous optimization — the same strategic reasoning used to structure high-performing pages.</p>
+    </div>
+    <div class="benefit-grid">
+      <div class="benefit"><span class="check">✓</span><p>Define a page's objective before any visual decision.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Build clearer, more sustainable offers with the OTM Offer Map.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Write more persuasive headlines with 20 proven reasoning formulas.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Structure pages with a logical sequence of 12 strategic blocks.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Apply design principles that actually drive action.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Reduce the UX friction currently hurting your conversion rate.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Write more specific, persuasive CTAs.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Use social proof ethically and strategically.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Anticipate and answer objections before they cause abandonment.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Adapt your page for paid traffic (Meta, Google, TikTok) with correct message match.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Adapt your page for different organic traffic sources.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Build pages specific to capture, sales, services, and WhatsApp.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Build your page with any tool, applying the same strategic reasoning.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Correctly measure and interpret your page's metrics.</p></div>
+      <div class="benefit"><span class="check">✓</span><p>Apply a continuous testing and optimization cycle (CRO) with real methodology.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHAT'S INCLUDED ============ -->
+<section class="section-pad band" id="included">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">What's included</span>
+      <h2>30 chapters organized into 7 blocks, plus 7 ready-to-use bonuses</h2>
+      <p class="lede">Modular structure: read start to finish, or jump straight to the chapter you need to apply right now.</p>
+    </div>
+
+    <div class="blocks-grid">
+      <div class="block-card">
+        <div class="top"><span class="tag">Stage 01</span><h4>Fundamentals — Strategy</h4></div>
+        <ul>
+          <li>What Is a Landing Page?</li>
+          <li>The Goal of the Page</li>
+          <li>Avatar and Intent</li>
+          <li>The Offer Before the Page</li>
+        </ul>
+      </div>
+      <div class="block-card">
+        <div class="top"><span class="tag">Stages 02–03</span><h4>Message — Offer and Copy</h4></div>
+        <ul>
+          <li>Landing Page Copywriting</li>
+          <li>The Headline</li>
+        </ul>
+      </div>
+      <div class="block-card">
+        <div class="top"><span class="tag">Stages 04–05</span><h4>Architecture and Experience</h4></div>
+        <ul>
+          <li>The Structure of a Landing Page</li>
+          <li>Design That Converts</li>
+          <li>UX and User Experience</li>
+          <li>CTA: Call to Action</li>
+        </ul>
+      </div>
+      <div class="block-card">
+        <div class="top"><span class="tag">Stage 06</span><h4>Persuasion — Conversion</h4></div>
+        <ul>
+          <li>Social Proof</li>
+          <li>Breaking Down Objections</li>
+        </ul>
+      </div>
+      <div class="block-card">
+        <div class="top"><span class="tag">Channels</span><h4>Channels and Formats</h4></div>
+        <ul>
+          <li>Landing Pages for Paid Traffic</li>
+          <li>Landing Pages for Organic Traffic</li>
+          <li>Lead Capture / Sales Landing Pages</li>
+          <li>Landing Pages for Services and WhatsApp</li>
+        </ul>
+      </div>
+      <div class="block-card">
+        <div class="top"><span class="tag">Stage 07</span><h4>Build — Implementation</h4></div>
+        <ul>
+          <li>How to Build the Page · Wireframing</li>
+          <li>Responsiveness</li>
+          <li>Speed and Performance</li>
+          <li>SEO for Landing Pages</li>
+        </ul>
+      </div>
+      <div class="block-card" style="grid-column:1/-1;">
+        <div class="top"><span class="tag">Stage 08</span><h4>Measurement and Evolution</h4></div>
+        <ul style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;">
+          <li>Tracking and Analytics</li>
+          <li>Landing Page Metrics</li>
+          <li>CRO: Conversion Rate Optimization</li>
+          <li>Mistakes That Kill Conversion</li>
+          <li>OTM LP Diagnostic (OTM LP Score)</li>
+          <li>Master Checklist</li>
+          <li>The 7-Day Plan</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bonus-strip">
+      <h3>+ 7 practical bonuses</h3>
+      <div class="bonus-grid">
+        <div class="bonus-card"><span class="num">Bonus 01</span><p>50 ready-made headlines</p></div>
+        <div class="bonus-card"><span class="num">Bonus 02</span><p>50 ready-made CTAs</p></div>
+        <div class="bonus-card"><span class="num">Bonus 03</span><p>10 structural wireframes</p></div>
+        <div class="bonus-card"><span class="num">Bonus 04</span><p>Conversion checklist</p></div>
+        <div class="bonus-card"><span class="num">Bonus 05</span><p>Fillable copy matrix</p></div>
+        <div class="bonus-card"><span class="num">Bonus 06</span><p>Exclusive AI prompts</p></div>
+        <div class="bonus-card"><span class="num">Bonus 07</span><p>Complete landing page template</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHO IT'S FOR ============ -->
+<section class="section-pad">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Who it's for — and who it's not</span>
+      <h2>Honesty before the sale</h2>
+      <p class="lede">The OTM LP Method isn't for everyone. We'd rather say so now than later.</p>
+    </div>
+    <div class="who-grid">
+      <div class="who-card yes">
+        <h3>It's for you if…</h3>
+        <ul>
+          <li>You're new to digital marketing and have never structured a page with a method.</li>
+          <li>You're an affiliate, digital product creator, or content creator who needs to convert your own traffic.</li>
+          <li>You provide services and want a page that generates bookings and qualified leads.</li>
+          <li>You work as a social media manager or traffic manager and build pages for clients.</li>
+          <li>You run a small business or agency, or freelance, and need a repeatable process.</li>
+          <li>You already have pages live, but never had a clear way to diagnose them.</li>
+        </ul>
+      </div>
+      <div class="who-card no">
+        <h3>It's not for you if…</h3>
+        <ul>
+          <li>You're looking for a formula with guaranteed conversion or sales — no serious material promises that.</li>
+          <li>You want a "click here, drag there" tutorial for one specific tool — the method is builder-agnostic.</li>
+          <li>You already have deep mastery of strategy, copy, UX, and CRO and want only unpublished advanced content.</li>
+          <li>You're not willing to do the exercises and fill in the frameworks — this is a workbook, not a passive read.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BREAKING DOWN OBJECTIONS ============ -->
+<section class="section-pad band" id="objections">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Breaking down objections</span>
+      <h2>The 15 most likely doubts, answered head-on</h2>
+    </div>
+    <div class="acc-list">
+      <details class="acc"><summary>"I don't know anything about digital marketing."<span class="plus"></span></summary><div class="acc-body">This material was designed for people who've never worked with landing pages before — every concept is explained from scratch, with practical examples.</div></details>
+      <details class="acc"><summary>"I've already tried building a landing page and it didn't work."<span class="plus"></span></summary><div class="acc-body">The method explains exactly why most pages fail (lack of strategy before design) and how to fix that from the start.</div></details>
+      <details class="acc"><summary>"Isn't this just theory?"<span class="plus"></span></summary><div class="acc-body">Every chapter includes a step-by-step, a practical example, a checklist, and an actionable mission — it's an execution material, not just a reading one.</div></details>
+      <details class="acc"><summary>"I don't have time to read a large eBook."<span class="plus"></span></summary><div class="acc-body">The material is organized for modular use — you can jump straight to the chapter you need to apply right now.</div></details>
+      <details class="acc"><summary>"Will this work for my specific niche?"<span class="plus"></span></summary><div class="acc-body">The method includes examples and adaptations for capture, sales, services, digital products, WhatsApp, and different audiences.</div></details>
+      <details class="acc"><summary>"I don't know how to code or use design tools."<span class="plus"></span></summary><div class="acc-body">The eBook teaches the strategic reasoning, applicable in any page builder, without requiring advanced technical knowledge.</div></details>
+      <details class="acc"><summary>"Does this guarantee my page will sell?"<span class="plus"></span></summary><div class="acc-body"><strong>No</strong> — no serious material can promise that. The method guarantees a structured process; conversion also depends on offer, traffic, and market, as the material itself makes clear.</div></details>
+      <details class="acc"><summary>"There's already a lot of free content about this."<span class="plus"></span></summary><div class="acc-body">Most of it teaches "how to assemble," not "how to think through" a page — the OTM LP Method delivers a complete, organized system, not scattered tips.</div></details>
+      <details class="acc"><summary>"I'm not sure I need this much content."<span class="plus"></span></summary><div class="acc-body">The modular structure lets you apply just the parts relevant to your current stage, and consult the rest when you need it.</div></details>
+      <details class="acc"><summary>"I'm afraid I'll buy it and never apply it."<span class="plus"></span></summary><div class="acc-body">The 7-Day Plan (Chapter 30) was created specifically to turn the content into guided, day-by-day execution.</div></details>
+      <details class="acc"><summary>"I'm an affiliate/social media manager, is this for me?"<span class="plus"></span></summary><div class="acc-body">Yes — the material includes specific examples for affiliates, social media managers, traffic managers, and content creators.</div></details>
+      <details class="acc"><summary>"My company already has an agency handling this."<span class="plus"></span></summary><div class="acc-body">The method helps you critically evaluate the agency's work using clear criteria (Master Checklist, OTM LP Score).</div></details>
+      <details class="acc"><summary>"It's expensive for an eBook."<span class="plus"></span></summary><div class="acc-body">The value lies in the complete system delivered (30 chapters + 7 bonuses + fillable tools), equivalent to the content of a structured course.</div></details>
+      <details class="acc"><summary>"I'd rather learn by doing than by reading."<span class="plus"></span></summary><div class="acc-body">Every chapter has an exercise and a practical mission — the material is built to be applied as you read, not just afterward.</div></details>
+      <details class="acc"><summary>"I don't trust branded methods."<span class="plus"></span></summary><div class="acc-body">The method is transparent about what it doesn't promise and is grounded in recognized copywriting, UX, and CRO principles, not magic formulas.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROOF OF METHODOLOGY ============ -->
+<section class="section-pad" id="methodology">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Depth, not promises</span>
+      <h2>The proof is in the method, not in made-up numbers</h2>
+      <p class="lede">We won't fake testimonials or third-party results. What we can show you is the depth of the tools you get.</p>
+    </div>
+
+    <div class="proof-tools">
+      <div class="tool-card">
+        <span class="tk">Tool</span>
+        <h4>OTM Offer Map</h4>
+        <p>A fillable framework to validate whether your offer supports the page's promise before you write a single line of copy.</p>
+      </div>
+      <div class="tool-card">
+        <span class="tk">Tool</span>
+        <h4>OTM Objection Matrix</h4>
+        <p>Turns every prospect's resistance into a strategic response, distributed throughout the page — not stuck in one FAQ block at the end.</p>
+      </div>
+      <div class="tool-card">
+        <span class="tk">Tool</span>
+        <h4>OTM LP Score</h4>
+        <p>An educational diagnostic that rates a page's strategic maturity across 12 dimensions, producing a score from 0 to 100.</p>
+      </div>
+    </div>
+
+    <div class="table-scroll" style="margin-bottom:36px;">
+      <table class="struct-table">
+        <thead><tr><th>Block</th><th>Name</th><th>Strategic function</th></tr></thead>
+        <tbody>
+          <tr><td class="n">01</td><td class="name">Hero</td><td>Capture attention, communicate the promise and the main action above the fold.</td></tr>
+          <tr><td class="n">02</td><td class="name">Problem</td><td>Name the pain in a way the visitor recognizes themselves in.</td></tr>
+          <tr><td class="n">03</td><td class="name">Agitation</td><td>Show the cost of not solving the problem, without exaggeration.</td></tr>
+          <tr><td class="n">04</td><td class="name">Solution</td><td>Present your mechanism as the bridge between problem and outcome.</td></tr>
+          <tr><td class="n">05</td><td class="name">Benefits</td><td>Make what the person gains tangible, in a scannable way.</td></tr>
+          <tr><td class="n">06</td><td class="name">How it works</td><td>Reduce uncertainty about the process, step by step.</td></tr>
+          <tr><td class="n">07</td><td class="name">Proof</td><td>Support the claims with real evidence.</td></tr>
+          <tr><td class="n">08</td><td class="name">Offer</td><td>Present what's included, clearly.</td></tr>
+          <tr><td class="n">09</td><td class="name">Bonuses</td><td>Increase perceived value without inflating the core promise.</td></tr>
+          <tr><td class="n">10</td><td class="name">Guarantee</td><td>Reduce the perceived risk of the decision.</td></tr>
+          <tr><td class="n">11</td><td class="name">FAQ</td><td>Neutralize final doubts before they cause abandonment.</td></tr>
+          <tr><td class="n">12</td><td class="name">Final CTA</td><td>Recap the offer and drive straight to action.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tool-card">
+      <span class="tk">How the OTM LP Score works</span>
+      <p style="margin-top:10px;">12 dimensions — strategy, offer, copy, structure, design, UX, mobile, performance, proof, CTA, tracking, and conversion — each rated 0 to 100. The final average shows the page's strategic maturity.</p>
+      <div class="score-bar">
+        <div class="score-seg" style="background:#7A2A18;flex-grow:0.4;"></div>
+        <div class="score-seg" style="background:var(--conversion);flex-grow:0.2;"></div>
+        <div class="score-seg" style="background:#C9B23A;flex-grow:0.15;"></div>
+        <div class="score-seg" style="background:#6FA83A;flex-grow:0.15;"></div>
+        <div class="score-seg" style="background:var(--signal);flex-grow:0.1;"></div>
+      </div>
+      <div class="score-legend"><span>0 · Critical</span><span>41 · Basic</span><span>61 · Functional</span><span>76 · Strong</span><span>91 · Excellent</span></div>
+      <p style="margin-top:14px; font-size:0.82rem;">Educational tool from OTM Digital — not a guarantee of conversion, sales, or financial results. A high score still depends on factors outside the page to convert.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRODUCT LADDER ============ -->
+<section class="section-pad band">
+  <div class="container">
+    <div class="section-head" style="margin-left:auto;margin-right:auto;text-align:center;align-items:center;">
+      <span class="eyebrow" style="justify-content:center;">OTM Digital ecosystem</span>
+      <h2>The eBook is the entry point, not the end of the journey</h2>
+      <p class="lede" style="margin:0 auto;">Each product deepens the level of support, always building on the same methodological foundation taught here.</p>
+    </div>
+    <div class="ladder">
+      <div class="rung current">
+        <div class="idx">1</div>
+        <div><h4>OTM LP Method (eBook) <span class="tagme">you are here</span></h4><p>Entry point. Teaches the complete reasoning of the method, accessible to anyone, at an affordable investment.</p></div>
+      </div>
+      <div class="rung">
+        <div class="idx">2</div>
+        <div><h4>OTM LP Templates Pack</h4><p>Accelerates practical implementation for those who already understand the method and want to move faster with ready-made templates.</p></div>
+      </div>
+      <div class="rung">
+        <div class="idx">3</div>
+        <div><h4>OTM LP Course</h4><p>Deepens every stage of the method with lessons, guided case studies, and progress tracking.</p></div>
+      </div>
+      <div class="rung">
+        <div class="idx">4</div>
+        <div><h4>OTM LP Mentorship</h4><p>Applies the method with direct, personalized support tailored to your specific business context.</p></div>
+      </div>
+      <div class="rung">
+        <div class="idx">5</div>
+        <div><h4>OTM LP Implementation for Businesses</h4><p>OTM Digital applies the method directly to your business, for those who prefer to outsource execution.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="section-pad" id="faq">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Frequently asked questions</span>
+      <h2>Everything you need to know before deciding</h2>
+    </div>
+    <div class="acc-list">
+      <details class="acc"><summary>Who is the OTM LP Method for?<span class="plus"></span></summary><div class="acc-body">For beginners, affiliates, digital product creators, service providers, social media managers, traffic managers, small businesses, agencies, freelancers, content creators, and independent professionals who need to build landing pages.</div></details>
+      <details class="acc"><summary>Do I need prior technical knowledge?<span class="plus"></span></summary><div class="acc-body">No. The method teaches the strategic reasoning from scratch, applicable in any page-building tool.</div></details>
+      <details class="acc"><summary>Does the eBook teach a specific tool (Elementor, Webflow, etc.)?<span class="plus"></span></summary><div class="acc-body">It's not a tool-specific tutorial. The method teaches the strategic principle (Strategy → Copy → Wireframe → Design → Implementation), applicable to any builder.</div></details>
+      <details class="acc"><summary>Does the method guarantee my page will convert?<span class="plus"></span></summary><div class="acc-body"><strong>No.</strong> No serious material can guarantee that — conversion depends on offer, audience, traffic, price, proof, and market, among other factors explained in the eBook itself.</div></details>
+      <details class="acc"><summary>How many pages does the material have?<span class="plus"></span></summary><div class="acc-body">The material was developed to run between 80 and 120 pages of practical content, including frameworks, checklists, and bonuses.</div></details>
+      <details class="acc"><summary>Does the material work for physical product sales pages too?<span class="plus"></span></summary><div class="acc-body">Yes — the strategic principles apply to physical products, digital products, services, lead capture, and appointment booking.</div></details>
+      <details class="acc"><summary>Does it cover paid traffic?<span class="plus"></span></summary><div class="acc-body">Yes — an entire chapter is dedicated to adapting landing pages for Meta Ads, Google Ads, and TikTok Ads, including the message match concept.</div></details>
+      <details class="acc"><summary>Does it cover organic traffic?<span class="plus"></span></summary><div class="acc-body">Yes — a dedicated chapter explains how to adapt the page based on the source (Instagram, TikTok, YouTube, Google, blog, WhatsApp).</div></details>
+      <details class="acc"><summary>Does the eBook teach about metrics and data?<span class="plus"></span></summary><div class="acc-body">Yes — chapters dedicated to tracking, analytics, and landing page metrics, including how to correctly interpret the data.</div></details>
+      <details class="acc"><summary>Are there practical examples in the material?<span class="plus"></span></summary><div class="acc-body">Yes — every chapter includes fictional, illustrative examples, clearly identified as such, to make application easier.</div></details>
+      <details class="acc"><summary>Does the material include ready-made models?<span class="plus"></span></summary><div class="acc-body">Yes — wireframes, a landing page template, a copy matrix, and an offer map, all fillable.</div></details>
+      <details class="acc"><summary>Do I get any bonuses beyond the main content?<span class="plus"></span></summary><div class="acc-body">Yes — 7 practical bonuses, including 50 headlines, 50 CTAs, 10 wireframes, a conversion checklist, a copy matrix, AI prompts, and a complete landing page template.</div></details>
+      <details class="acc"><summary>Is the content up to date?<span class="plus"></span></summary><div class="acc-body">The strategic principles taught are lasting; for specific technical platform configurations (which change frequently), the material recommends consulting each tool's official, up-to-date documentation.</div></details>
+      <details class="acc"><summary>Does this material replace an agency or specialized professional?<span class="plus"></span></summary><div class="acc-body">Not necessarily — but it gives you the judgment to plan, review, and speak with more authority to any professional or agency you hire.</div></details>
+      <details class="acc"><summary>Is there a next step after the eBook?<span class="plus"></span></summary><div class="acc-body">Yes — the OTM LP Method is the foundation of a broader OTM Digital ecosystem (templates, course, mentorship, and implementation), described in the OTM Product Ladder.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL OFFER ============ -->
+<section class="section-pad" id="offer">
+  <div class="container">
+    <div class="final">
+      <div class="funnel-wrap" aria-hidden="true" style="opacity:0.5;">
+        <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="funnelGrad2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2F6FED" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#FF7A1A" stop-opacity="0.55"/>
+            </linearGradient>
+          </defs>
+          <polygon points="260,0 940,0 660,470 540,470" fill="url(#funnelGrad2)"/>
+        </svg>
+      </div>
+      <div class="final-inner">
+        <span class="eyebrow on-conversion" style="justify-content:center;">The offer</span>
+        <h2>Everything you need to think through — and build — real landing pages</h2>
+        <div class="recap">
+          <span class="pill">30 chapters in 7 blocks</span>
+          <span class="pill">7 practical bonuses</span>
+          <span class="pill">Proprietary frameworks</span>
+          <span class="pill">PT &amp; EN · DOCX/PDF</span>
+        </div>
+        <a class="btn btn-primary" href="https://pay.kiwify.com.br/mH0TopN" target="_blank" rel="noopener" style="margin-top:6px;">Buy now <span class="arrow">→</span></a>
+        <p class="quote">"A beautiful landing page grabs attention. <em>A strategic landing page drives action.</em> Now, the method is yours."</p>
+        <div class="disclaimer">
+          The OTM LP Method delivers a structured, repeatable process for planning, writing, structuring, building, publishing, measuring, and optimizing landing pages. It does not promise guaranteed conversion, a specific number of sales, or revenue — real conversion also depends on factors outside the page: the strength of your offer, the quality of your traffic, price, market timing, and the real proof you build over time. What this method guarantees is the most solid process possible to make the most of all of that, consciously and measurably.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <span>© OTM Digital — OTM LP Method</span>
+      <span>Product 1 of 5 in the OTM Digital ecosystem</span>
+    </div>
+  </div>
+</footer>
